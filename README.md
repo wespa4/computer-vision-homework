@@ -12,3 +12,7 @@
 - [Детекция — Яндекс Диск](https://disk.yandex.ru/d/5zFukD3VU4qeaQ)
 
 Храните скачанные датасеты в локальной папке `data/`. Она исключена из Git.
+
+## Решения
+
+- [ДЗ 1. Базовая ResNet18 на Tiny ImageNet](homework_01/README.md)

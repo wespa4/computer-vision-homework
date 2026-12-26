@@ -1,0 +1,2 @@
+checkpoint_epoch,examples,accuracy,macro_f1
+23,500,0.616,0.6138412356376648

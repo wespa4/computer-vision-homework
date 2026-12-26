@@ -1,0 +1,12 @@
+experiment,channels,blocks,activation,parameters,best_epoch,best_val_accuracy,train_accuracy_at_best_epoch,last_val_accuracy,run_directory
+baseline,32-64-128-320,2-2-2-2,relu,3876138,12,0.546,0.93,0.542,baseline
+channels_a,32-64-128-256,2-2-2-2,relu,2797610,18,0.576,0.9928888888888889,0.558,channels_a
+channels_b,64-128-256,2-2-2,relu,2777674,19,0.606,0.8615555555555555,0.524,channels_b
+depth_1,64-128-256,1-1-1,relu,1227594,14,0.574,0.7671111111111111,0.514,depth_1
+depth_2,64-128-256,2-2-2,relu,2777674,19,0.606,0.8615555555555555,0.524,channels_b
+depth_3,64-128-256,3-3-3,relu,4327754,17,0.582,0.7517777777777778,0.57,depth_3
+activation_relu,64-128-256,2-2-2,relu,2777674,19,0.606,0.8615555555555555,0.524,channels_b
+activation_leaky_relu,64-128-256,2-2-2,leaky_relu,2777674,19,0.622,0.8675555555555555,0.512,activation_leaky_relu
+activation_elu,64-128-256,2-2-2,elu,2777674,20,0.558,0.6662222222222223,0.558,activation_elu
+activation_gelu,64-128-256,2-2-2,gelu,2777674,19,0.61,0.8915555555555555,0.566,activation_gelu
+final,64-128-256,2-2-2,leaky_relu,2777674,23,0.634,0.9546666666666667,0.554,final
