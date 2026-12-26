@@ -16,3 +16,4 @@
 ## Решения
 
 - [ДЗ 1. Базовая ResNet18 на Tiny ImageNet](homework_01/README.md)
+- [ДЗ 2. Классификация 128×128 и U-Net](homework_02/README.md)
