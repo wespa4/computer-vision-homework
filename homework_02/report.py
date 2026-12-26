@@ -35,17 +35,17 @@ def write_report(output, classification, segmentation):
     figure.savefig(output / "segmentation_comparison.png", dpi=150)
     plt.close(figure)
 
-    best = max(segmentation, key=lambda row: row["val_iou"])
+    baseline, frozen, finetuned = segmentation
+    improvement = f"{(finetuned['val_iou'] - baseline['val_iou']) * 100:+.2f}".replace(".", ",")
     classifier_loss = f"{classification['val_loss']:.4f}".replace(".", ",")
     report = [
         "# ДЗ 2. Классификация 128×128 и U-Net", "",
         "## Классификация Tiny ImageNet", "",
-        f"На лучшей эпохе {classification['epoch']} точность на валидации составила "
-        f"**{percent(classification['val_accuracy'])}**, cross-entropy — {classifier_loss}.",
+        f"Классификатор Tiny ImageNet получил **{percent(classification['val_accuracy'])}** на валидации "
+        f"после эпохи {classification['epoch']}. Кросс-энтропия на этой эпохе — {classifier_loss}.",
         "",
         "## Сегментация MOON", "",
-        "Все результаты в таблице получены на одном валидационном разбиении. "
-        "Для каждой модели выбрана эпоха с максимальным IoU.", "",
+        "Все три модели проверены на одной выборке MOON. В таблицу попала лучшая по IoU эпоха каждого варианта.", "",
         "| Модель | Эпоха | Обучаемых параметров | IoU | Dice | Pixel accuracy |",
         "|---|---:|---:|---:|---:|---:|",
     ]
@@ -56,8 +56,10 @@ def write_report(output, classification, segmentation):
         )
     report.extend([
         "",
-        f"Лучший IoU на валидации показал вариант «{names[best['variant']]}» "
-        f"с результатом **{percent(best['val_iou'])}**.",
+        f"С замороженным энкодером IoU составил {percent(frozen['val_iou'])}, "
+        f"у базовой U-Net — {percent(baseline['val_iou'])}. После разморозки и дополнительного обучения "
+        f"IoU вырос до **{percent(finetuned['val_iou'])}**. Разница с базовой U-Net составила {improvement} п.п. "
+        "В последнем запуске использовались и предобученные веса, и дополнительные эпохи обучения.",
         "",
         "- [Графики сегментации](segmentation_comparison.png)",
         "- [Предсказания базовой модели](baseline_unet/examples.png)",
@@ -65,6 +67,6 @@ def write_report(output, classification, segmentation):
         "- [Предсказания после тонкой настройки](finetuned_unet/examples.png)",
     ])
     if (output / "classifier" / "accuracy.png").is_file():
-        report.insert(6, "[График точности](classifier/accuracy.png) и [график loss](classifier/loss.png).")
+        report.insert(6, "[Точность](classifier/accuracy.png) и [потери](classifier/loss.png) по эпохам.")
         report.insert(7, "")
     (output / "report.md").write_text("\n".join(report) + "\n")

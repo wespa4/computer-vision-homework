@@ -1,0 +1,4 @@
+split,images,boxes,assigned
+train,98,681,681
+valid,26,202,202
+test,19,151,151

@@ -24,7 +24,6 @@ def write_report(output):
     weakest = min(class_metrics, key=lambda row: float(row["recall"]))
     baseline = runs[0]
     final = runs[-1]
-    winner = best(runs)
     channels = best([row for row in runs if row["experiment"].startswith("channels_")])
     depth = best([row for row in runs if row["experiment"].startswith("depth_")])
     activation = best([row for row in runs if row["experiment"].startswith("activation_")])
@@ -57,30 +56,30 @@ def write_report(output):
     report = [
         "# ДЗ 1. ResNet18 на Tiny ImageNet",
         "",
-        f"Архитектурные варианты обучались по {number_of_epochs} эпох, финальная модель — {final_epochs}. "
-        "Точность в таблице измерена на эпохе с максимальной validation accuracy.",
+        f"Для каждого варианта было отведено {number_of_epochs} эпох, для финального запуска — {final_epochs}. "
+        "В таблице для каждой модели приведена эпоха, на которой точность на валидации была самой высокой.",
         "",
         *table,
         "",
-        f"Среди вариантов ширины лучше сработал `{channels['channels']}` "
-        f"({percent(channels['best_val_accuracy'])}). При изменении глубины лучшими стали блоки "
-        f"`{depth['blocks']}` ({percent(depth['best_val_accuracy'])} на эпохе {depth['best_epoch']}). "
-        f"Среди активаций лучший результат дала `{activation['activation']}` "
-        f"({percent(activation['best_val_accuracy'])}). "
-        f"Максимальная точность на валидации во всей серии — {percent(winner['best_val_accuracy'])} "
-        f"в эксперименте `{winner['experiment']}`.",
+        "## Что показали эксперименты",
         "",
-        f"К {number_of_epochs}-й эпохе базовой модели разрыв между train и validation accuracy "
-        f"достиг {gap} процентного пункта, что указывает на переобучение. "
-        f"Разрывы после последней эпохи экспериментов с глубиной в процентных пунктах — "
-        f"{', '.join(depth_gaps)}.",
+        f"При выборе числа каналов лучший результат дала схема `{channels['channels']}` "
+        f"с точностью {percent(channels['best_val_accuracy'])}. В этой схеме лучше всего сработало "
+        f"распределение блоков `{depth['blocks']}`. Пик валидации пришёлся на {depth['best_epoch']}-ю эпоху "
+        f"({percent(depth['best_val_accuracy'])}). Замена активации на `{activation['activation']}` "
+        f"дала {percent(activation['best_val_accuracy'])} в серии с одинаковой глубиной.",
         "",
-        f"На {test['examples']} отложенных изображениях финальная модель показала "
-        f"**{percent(test['accuracy'])} accuracy** и **{score} macro F1**. "
-        f"Чекпоинт выбран по валидации на эпохе {test['checkpoint_epoch']}, а тестовая выборка "
-        "использована только для итоговой оценки.",
-        f"Лучший recall у класса `{strongest['class']}` ({percent(strongest['recall'])}), "
-        f"самый низкий — у `{weakest['class']}` ({percent(weakest['recall'])}).",
+        f"На последней эпохе базовая модель показала {percent(baseline_last['train_accuracy'])} на обучении "
+        f"и {percent(baseline_last['val_accuracy'])} на валидации. Разрыв в {gap} п.п. говорит о переобучении. "
+        f"В опытах с глубиной разрывы к концу обучения составили {', '.join(depth_gaps)} п.п.",
+        "",
+        "## Тестовая выборка",
+        "",
+        f"Для теста взяты веса финальной модели с эпохи {test['checkpoint_epoch']}. "
+        f"На валидации эта модель набрала {percent(final['best_val_accuracy'])}. "
+        f"На {test['examples']} отложенных изображениях точность составила **{percent(test['accuracy'])}**, "
+        f"macro F1 — **{score}**. Модель нашла {percent(strongest['recall'])} объектов класса "
+        f"`{strongest['class']}` и только {percent(weakest['recall'])} объектов класса `{weakest['class']}`.",
         "",
         "- Базовая модель — [accuracy](baseline/accuracy.png) и [loss](baseline/loss.png)",
         "- Изменение каналов — [accuracy](channels_accuracy.png) и [loss](channels_loss.png)",
