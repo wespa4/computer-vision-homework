@@ -12,6 +12,10 @@ def percent(value):
     return f"{float(value):.2%}".replace(".", ",")
 
 
+def integer(value):
+    return f"{int(value):,}".replace(",", " ")
+
+
 def best(rows):
     return max(rows, key=lambda row: float(row["best_val_accuracy"]))
 
@@ -41,14 +45,14 @@ def write_report(output):
             depth_gaps.append(f"`{blocks}` — {formatted_gap}")
 
     table = [
-        "| Эксперимент | Каналы | Блоки | Активация | Параметры | Лучшая эпоха | Val accuracy | Train accuracy |",
-        "|---|---|---|---|---:|---:|---:|---:|",
+        "| Эксперимент | Каналы | Блоки | Активация | Параметры | Лучшая эпоха | Val accuracy | Train accuracy | Val accuracy в конце |",
+        "|---|---|---|---|---:|---:|---:|---:|---:|",
     ]
     for row in runs:
         table.append(
             f"| {row['experiment']} | {row['channels']} | {row['blocks']} | {row['activation']} | "
-            f"{int(row['parameters']):,} | {row['best_epoch']} | {percent(row['best_val_accuracy'])} | "
-            f"{percent(row['train_accuracy_at_best_epoch'])} |"
+            f"{integer(row['parameters'])} | {row['best_epoch']} | {percent(row['best_val_accuracy'])} | "
+            f"{percent(row['train_accuracy_at_best_epoch'])} | {percent(row['last_val_accuracy'])} |"
         )
 
     score = f"{float(test['macro_f1']):.4f}".replace(".", ",")
@@ -57,17 +61,20 @@ def write_report(output):
         "# ДЗ 1. ResNet18 на Tiny ImageNet",
         "",
         f"Для каждого варианта было отведено {number_of_epochs} эпох, для финального запуска — {final_epochs}. "
-        "В таблице для каждой модели приведена эпоха, на которой точность на валидации была самой высокой.",
+        f"У базовой модели {integer(baseline['parameters'])} параметров при лимите 5 млн. "
+        "Точность на обучении и валидации приведена для эпохи с лучшей валидацией. "
+        "Последний столбец показывает точность в конце прогона.",
         "",
         *table,
         "",
         "## Что показали эксперименты",
         "",
         f"При выборе числа каналов лучший результат дала схема `{channels['channels']}` "
-        f"с точностью {percent(channels['best_val_accuracy'])}. В этой схеме лучше всего сработало "
-        f"распределение блоков `{depth['blocks']}`. Пик валидации пришёлся на {depth['best_epoch']}-ю эпоху "
-        f"({percent(depth['best_val_accuracy'])}). Замена активации на `{activation['activation']}` "
-        f"дала {percent(activation['best_val_accuracy'])} в серии с одинаковой глубиной.",
+        f"с точностью {percent(channels['best_val_accuracy'])}. Глубина сравнивалась на сетях "
+        f"с четырьмя стадиями и каналами `{depth['channels']}`. Лучше всего сработало распределение "
+        f"блоков `{depth['blocks']}`. Пик валидации пришёлся на {depth['best_epoch']}-ю эпоху "
+        f"({percent(depth['best_val_accuracy'])}). В сравнении активаций лучше всего сработала "
+        f"`{activation['activation']}` с точностью {percent(activation['best_val_accuracy'])}.",
         "",
         f"На последней эпохе базовая модель показала {percent(baseline_last['train_accuracy'])} на обучении "
         f"и {percent(baseline_last['val_accuracy'])} на валидации. Разрыв в {gap} п.п. говорит о переобучении. "
@@ -78,15 +85,17 @@ def write_report(output):
         f"Для теста взяты веса финальной модели с эпохи {test['checkpoint_epoch']}. "
         f"На валидации эта модель набрала {percent(final['best_val_accuracy'])}. "
         f"На {test['examples']} отложенных изображениях точность составила **{percent(test['accuracy'])}**, "
-        f"macro F1 — **{score}**. Модель нашла {percent(strongest['recall'])} объектов класса "
-        f"`{strongest['class']}` и только {percent(weakest['recall'])} объектов класса `{weakest['class']}`.",
+        f"macro F1 — **{score}**. Модель верно распознала {percent(strongest['recall'])} изображений класса "
+        f"`{strongest['class']}` и {percent(weakest['recall'])} изображений класса `{weakest['class']}`.",
         "",
-        "- Базовая модель — [accuracy](baseline/accuracy.png) и [loss](baseline/loss.png)",
+        "- Базовая модель — [архитектура](baseline/architecture.txt), [accuracy](baseline/accuracy.png) и [loss](baseline/loss.png)",
         "- Изменение каналов — [accuracy](channels_accuracy.png) и [loss](channels_loss.png)",
         "- Изменение глубины — [accuracy](depth_accuracy.png)",
         "- Изменение активации — [accuracy](activation_accuracy.png)",
         "- Тест — [метрики по классам](final/test_per_class.csv), [матрица ошибок](final/confusion_matrix.png) "
-        "и [примеры предсказаний](final/test_examples.png)",
+        "и [классы десяти примеров](final/example_predictions.csv)",
+        "",
+        "Полная панель с изображениями сохраняется локально в `final/test_examples.png`.",
     ]
     (output / "report.md").write_text("\n".join(report) + "\n")
 

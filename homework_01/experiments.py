@@ -17,8 +17,8 @@ FIELDS = ("epoch", "train_loss", "train_accuracy", "val_loss", "val_accuracy")
 
 @dataclass(frozen=True)
 class Configuration:
-    channels: tuple = (32, 64, 128, 320)
-    depth: tuple = (2, 2, 2, 2)
+    channels: tuple = (64, 128, 256)
+    depth: tuple = (2, 2, 2)
     activation: str = "relu"
 
     def model(self):
@@ -38,18 +38,10 @@ class Result:
         return max(self.history, key=lambda row: row["val_accuracy"])
 
 
-def read_history(path):
-    with path.open(newline="") as log:
-        return [
-            {key: int(value) if key == "epoch" else float(value) for key, value in row.items()}
-            for row in csv.DictReader(log)
-        ]
-
-
 def write_rows(path, fields, rows):
     temporary = path.with_suffix(".tmp")
     with temporary.open("w", newline="") as log:
-        writer = csv.DictWriter(log, fieldnames=fields)
+        writer = csv.DictWriter(log, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     temporary.replace(path)
@@ -80,14 +72,6 @@ def fit(name, config, args, train, val, epochs):
         "epochs": epochs,
     }
 
-    # The standalone baseline can be imported from the same directory.
-    if name == "baseline" and not state_path.exists() and metrics_path.exists():
-        history = read_history(metrics_path)
-        if len(history) == epochs and best_path.exists():
-            return Result(name, config, output, parameters, history)
-        if history:
-            raise RuntimeError(f"Incomplete standalone baseline in {output}")
-
     device = torch.device(args.device)
     model.to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
@@ -102,6 +86,9 @@ def fit(name, config, args, train, val, epochs):
         model.load_state_dict(state["model"])
         optimizer.load_state_dict(state["optimizer"])
         del state
+    if name == "baseline":
+        print(model)
+        (output / "architecture.txt").write_text(f"{model}\n\nParameters: {parameters}\n")
     print(f"{name}: {parameters:,} parameters, {len(history)}/{epochs} epochs", flush=True)
 
     best_accuracy = max((row["val_accuracy"] for row in history), default=-1.0)
@@ -239,13 +226,19 @@ def evaluate(result, dataset, args):
     figure.savefig(output / "confusion_matrix.png", dpi=150)
     plt.close(figure)
 
+    indices = random.Random(args.seed).sample(range(len(dataset)), min(10, len(dataset)))
     figure, axes = plt.subplots(2, 5, figsize=(13, 6), layout="constrained")
-    for index, axis in zip(random.Random(args.seed).sample(range(len(dataset)), 10), axes.flat):
+    examples = []
+    for number, (index, axis) in enumerate(zip(indices, axes.flat), 1):
         image, label = dataset[index]
         prediction = predictions[index]
         axis.imshow(image.permute(1, 2, 0).numpy())
         axis.set_title(f"True: {names[label]}\nPred: {names[prediction]}", fontsize=9)
         axis.axis("off")
+        examples.append({"example": number, "true_class": names[label], "predicted_class": names[prediction]})
+    for axis in list(axes.flat)[len(indices):]:
+        axis.axis("off")
+    write_rows(output / "example_predictions.csv", ("example", "true_class", "predicted_class"), examples)
     figure.savefig(output / "test_examples.png", dpi=150)
     plt.close(figure)
     print(f"Test: {accuracy:.2%} accuracy, {f1.mean().item():.4f} macro F1", flush=True)
@@ -254,7 +247,7 @@ def evaluate(result, dataset, args):
 def main():
     parser = argparse.ArgumentParser(description="Run all experiments for homework 1")
     parser.add_argument("--data", type=Path, default=Path("data/tiny-imagenet-200"))
-    parser.add_argument("--output", type=Path, default=Path("data/runs/hw01-experiments"))
+    parser.add_argument("--output", type=Path, default=Path("data/runs/hw01-submission"))
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--final-epochs", type=int, default=30)
     parser.add_argument("--batch-size", type=int, default=64)
@@ -284,17 +277,22 @@ def main():
         summarize(results, args.output)
         return result
 
-    baseline = run("baseline", Configuration(), args.epochs)
+    base = Configuration()
+    run("baseline", base, args.epochs)
     channel_results = [
-        run("channels_a", Configuration(channels=(32, 64, 128, 256)), args.epochs),
-        run("channels_b", Configuration(channels=(64, 128, 256), depth=(2, 2, 2)), args.epochs),
+        run("channels_a", Configuration(channels=(32, 64, 128, 256), depth=(2, 2, 2, 2)), args.epochs),
+        run("channels_b", base, args.epochs),
     ]
     for metric in ("loss", "accuracy"):
-        compare([baseline, *channel_results], args.output, f"channels_{metric}.png", metric)
+        compare(channel_results, args.output, f"channels_{metric}.png", metric)
     channels = max(channel_results, key=lambda result: result.best["val_accuracy"]).config
+    widths = channels.channels
+    if len(widths) == 3:
+        # Keep the three winning widths and use the same width for the fourth stage.
+        widths = (*widths, widths[-1])
 
     depth_results = [
-        run(f"depth_{blocks}", replace(channels, depth=(blocks,) * len(channels.channels)), args.epochs)
+        run(f"depth_{blocks}", replace(channels, channels=widths, depth=(blocks,) * 4), args.epochs)
         for blocks in (1, 2, 3)
     ]
     compare(depth_results, args.output, "depth_accuracy.png", "accuracy")

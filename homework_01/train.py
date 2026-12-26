@@ -89,7 +89,7 @@ class BasicBlock(nn.Module):
 
 
 class ResNet18(nn.Module):
-    def __init__(self, num_classes=10, channels=(32, 64, 128, 320), depth=(2, 2, 2, 2), activation="relu"):
+    def __init__(self, num_classes=10, channels=(64, 128, 256), depth=(2, 2, 2), activation="relu"):
         super().__init__()
         if len(channels) != len(depth) or not channels or min(depth) < 1:
             raise ValueError("Provide a positive block count for each channel stage")

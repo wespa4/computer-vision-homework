@@ -45,6 +45,11 @@ class HomeworkTests(unittest.TestCase):
         self.assertLessEqual(sum(parameter.numel() for parameter in baseline.parameters()), 5_000_000)
         with torch.inference_mode():
             self.assertEqual(baseline.eval()(images).shape, (2, 10))
+            for blocks in (1, 2, 3):
+                with self.subTest(blocks=blocks):
+                    model = ResNet18(channels=(64, 128, 256, 256), depth=(blocks,) * 4)
+                    self.assertEqual([len(stage) for stage in model.stages], [blocks] * 4)
+                    self.assertEqual(model.eval()(images).shape, (2, 10))
             for activation in ACTIVATIONS:
                 with self.subTest(activation=activation):
                     model = ResNet18(channels=(32, 64, 128), depth=(1, 2, 3), activation=activation)

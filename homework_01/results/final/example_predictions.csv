@@ -1,0 +1,11 @@
+example,true_class,predicted_class
+1,scorpion,scorpion
+2,black widow,black widow
+3,bullfrog,tailed frog
+4,tarantula,tarantula
+5,scorpion,tailed frog
+6,tailed frog,tailed frog
+7,goldfish,goldfish
+8,tarantula,boa constrictor
+9,European fire salamander,European fire salamander
+10,European fire salamander,tarantula
