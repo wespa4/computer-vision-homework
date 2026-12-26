@@ -22,7 +22,12 @@ AP считается по 101 точке кривой precision–recall. Ка�
 
 ```bash
 python3 homework_03/test_homework.py -v
+python3 homework_03/export_annotations.py
 python3 homework_03/train.py --device mps --stride16-epochs 25
 ```
 
 Варианты из семинара обучаются 10 и 20 эпох. Модель с сеткой 26×26 запускается флагом `--stride16-epochs`. Для NVIDIA укажите `--device cuda`, для CPU — `--device cpu`. При повторном запуске с теми же параметрами скрипт продолжит обучение с последней сохранённой эпохи. Результаты всех запусков лежат в `data/runs/hw03/`.
+
+Экспорт разметки создаёт COCO JSON и отдельные XML Pascal VOC для каждого изображения. Файлы записываются локально в `data/runs/hw03/annotations/`. Примеры с исходными кадрами и рамками находятся в `test_examples.png` внутри папки каждой модели.
+
+Для независимой сверки AP установите `pycocotools` и после экспорта и обучения запустите `python3 homework_03/verify_coco.py`. Результат проверки записывается в `coco_check.csv`.

@@ -1,11 +1,15 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 import numpy as np
 import torch
+from PIL import Image
 
 from dataset import GRID, encode, read_labels, xyxy
+from export_annotations import export_split
 from metrics import detection_metrics, detections, precision_recall
 from models import Detector, decode, detection_loss
 
@@ -14,6 +18,29 @@ ANCHORS = torch.tensor([[0.03, 0.04], [0.09, 0.11], [0.25, 0.28]])
 
 
 class HomeworkTests(unittest.TestCase):
+    def test_export_preserves_boxes_and_empty_images(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            images = root / "train" / "images"
+            labels = root / "train" / "labels"
+            images.mkdir(parents=True)
+            labels.mkdir()
+            for name in ("crater", "empty"):
+                Image.new("RGB", (100, 80)).save(images / f"{name}.png")
+            (labels / "crater.txt").write_text("0 0.5 0.5 0.25 0.25\n")
+            (labels / "empty.txt").write_text("")
+
+            output = root / "output"
+            self.assertEqual(export_split(root, "train", output), (2, 1))
+            coco = json.loads((output / "train/coco.json").read_text())
+            box, = coco["annotations"]
+            self.assertEqual(box["image_id"], coco["images"][0]["id"])
+            self.assertEqual(box["bbox"], [37.5, 30, 25, 20])
+            self.assertEqual(box["area"], 500)
+            tree = ET.parse(output / "train/voc/crater.xml")
+            self.assertEqual([int(point.text) for point in tree.findall("object/bndbox/*")], [38, 31, 63, 50])
+            self.assertIsNone(ET.parse(output / "train/voc/empty.xml").find("object"))
+
     def test_reads_real_boxes_and_negative_frames(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "labels.txt"

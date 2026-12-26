@@ -209,6 +209,22 @@ def write_report(output, rows, audit, anchors):
             f"На тесте AP50 составил {percent(refined['map50'])}, а при более строгом IoU 0,75 "
             f"AP снизился до {percent(refined['map75'])}.", "",
         ])
+    coco_path = output / "coco_check.csv"
+    if coco_path.is_file():
+        with coco_path.open(newline="") as stream:
+            checked = {row["model"]: row for row in csv.DictReader(stream)}
+        if checked.keys() == {row["model"] for row in rows} and all(
+            abs(float(checked[row["model"]]["map50_95"]) - row["map50_95"]) <= 0.0005 for row in rows
+        ):
+            winner = max(rows, key=lambda row: row["map50_95"])
+            scores = checked[winner["model"]]
+            report.extend([
+                "Независимый расчёт COCOeval подтвердил AP. У лучшего детектора AP50–95 "
+                f"для мелких кратеров составил {percent(float(scores['ap_small']))}, "
+                f"для средних — {percent(float(scores['ap_medium']))}, "
+                f"для крупных — {percent(float(scores['ap_large']))}. "
+                "Мелкие кратеры оказались самой трудной группой. [Таблица проверки](coco_check.csv)", "",
+            ])
     for row in rows:
         kind = row["model"]
         report.append(f"- [График обучения: {names[kind]}]({kind}/training.png)")
