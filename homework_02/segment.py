@@ -11,25 +11,40 @@ from report import write_report
 from training import device_name, fit, plt, save_table
 
 
-def save_examples(path, model, dataset, args):
+def save_examples(output, model, dataset, args):
     indices = random.Random(args.seed).sample(range(len(dataset)), min(4, len(dataset)))
     figure, axes = plt.subplots(len(indices), 3, figsize=(7.5, 2.4 * len(indices)), squeeze=False)
+    masks, panels = plt.subplots(1, len(indices), figsize=(2.4 * len(indices), 2.8), squeeze=False)
+    summary = []
     with torch.inference_mode():
         model.eval()
-        for row, index in zip(axes, indices):
+        for number, (row, panel, index) in enumerate(zip(axes, panels[0], indices), 1):
             image, mask = dataset[index]
             logits = model(image.unsqueeze(0).to(args.device))[0, 0].cpu()
+            prediction = logits >= 0
+            truth = mask.squeeze(0).bool()
+            intersection = (prediction & truth).sum().item()
+            union = (prediction | truth).sum().item()
+            iou = intersection / union if union else 1.0
+            summary.append({"example": number, "iou": iou})
             row[0].imshow(image.permute(1, 2, 0))
-            row[1].imshow(logits.sigmoid() >= 0.5, cmap="gray", vmin=0, vmax=1)
-            row[2].imshow(mask.squeeze(0), cmap="gray", vmin=0, vmax=1)
+            row[1].imshow(prediction, cmap="gray", vmin=0, vmax=1)
+            row[2].imshow(truth, cmap="gray", vmin=0, vmax=1)
             row[0].set_title(f"Render {dataset.ids[index]}")
             row[1].set_title("Prediction")
             row[2].set_title("Ground truth")
             for axis in row:
                 axis.axis("off")
+            panel.imshow(prediction, cmap="gray", vmin=0, vmax=1, interpolation="nearest")
+            panel.set_title(f"Пример {number}\nIoU {iou:.2%}".replace(".", ","))
+            panel.axis("off")
     figure.tight_layout()
-    figure.savefig(path, dpi=150)
+    figure.savefig(output / "examples.png", dpi=150)
     plt.close(figure)
+    masks.tight_layout()
+    masks.savefig(output / "predicted_masks.png", dpi=150)
+    plt.close(masks)
+    save_table(output / "example_iou.csv", summary)
 
 
 def train_variant(name, model, optimizer, train, val, args, epochs, setup):
@@ -38,7 +53,7 @@ def train_variant(name, model, optimizer, train, val, args, epochs, setup):
     trainable = sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
     print(f"{name}: {parameters:,} parameters, {trainable:,} trainable", flush=True)
     row = fit(model, optimizer, train, val, args, output, "segmentation", epochs, setup)
-    save_examples(output / "examples.png", model, val, args)
+    save_examples(output, model, val, args)
     return {
         "variant": name,
         "parameters": parameters,

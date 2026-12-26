@@ -62,9 +62,12 @@ def write_report(output, classification, segmentation):
         "В последнем запуске использовались и предобученные веса, и дополнительные эпохи обучения.",
         "",
         "- [Графики сегментации](segmentation_comparison.png)",
-        "- [Предсказания базовой модели](baseline_unet/examples.png)",
-        "- [Предсказания с замороженным энкодером](frozen_unet/examples.png)",
-        "- [Предсказания после тонкой настройки](finetuned_unet/examples.png)",
+        "- [Четыре маски базовой U-Net](baseline_unet/predicted_masks.png)",
+        "- [Маски модели с замороженным энкодером](frozen_unet/predicted_masks.png)",
+        "- [Маски после тонкой настройки](finetuned_unet/predicted_masks.png)",
+        "",
+        "Полные панели с рендером, предсказанием и эталонной маской сохраняются в локальные `examples.png` "
+        "рядом с результатами каждого варианта.",
     ])
     if (output / "classifier" / "accuracy.png").is_file():
         report.insert(6, "[Точность](classifier/accuracy.png) и [потери](classifier/loss.png) по эпохам.")
